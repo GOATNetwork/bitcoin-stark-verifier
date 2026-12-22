@@ -355,17 +355,15 @@ fn select_point_weight<T: CircuitTrait>(b: &mut T, p: &[Elem], r: &[Elem]) -> El
     acc
 }
 
-/// `extrapolate_01inf(c0, claim − c0, c_inf, r)`.
+/// `extrapolate_01inf(c0, claim − c0, c_inf, r)` in characteristic 2:
+/// `c0·(1+r) + (claim+c0)·r + c_inf·r·(r+1) = c0 + claim·r + c_inf·(r² + r)`.
+/// Squaring is linear (0 ANDs), so this uses 2 multiplications instead of 4.
 pub(crate) fn sumcheck_round<T: CircuitTrait>(b: &mut T, claim: &Elem, c0: &Elem, c_inf: &Elem, r: &Elem) -> Elem {
-    let one = one_elem(b);
-    let one_minus_r = tower::add(b, &one, r);
-    let e1 = tower::add(b, claim, c0);
-    let r_minus_1 = tower::add(b, r, &one);
-    let r_r1 = tower::mul(b, r, &r_minus_1);
-    let t0 = tower::mul(b, c0, &one_minus_r);
-    let t1 = tower::mul(b, &e1, r);
-    let t2 = tower::mul(b, c_inf, &r_r1);
-    let s = tower::add(b, &t0, &t1);
+    let r_sq = tower::square(b, r);
+    let r_sq_plus_r = tower::add(b, &r_sq, r);
+    let t1 = tower::mul(b, claim, r);
+    let t2 = tower::mul(b, c_inf, &r_sq_plus_r);
+    let s = tower::add(b, c0, &t1);
     tower::add(b, &s, &t2)
 }
 

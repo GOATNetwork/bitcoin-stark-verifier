@@ -16,6 +16,7 @@
 //! Additions are XOR and cost nothing under free-XOR; multiplication by `α` is
 //! a shuffle and XORs. The only AND gates are the base-field products, three
 //! per level, so a `2^k`-bit multiplication is `3^k` ANDs: 2,187 at 128 bits.
+//! At 128 bits, [`mul`] dispatches to `tower_opt::mul_gf128` (633 ANDs).
 
 use garbled_snark_verifier::circuits::sect233k1::builder::CircuitTrait;
 
@@ -47,6 +48,9 @@ pub fn mul<T: CircuitTrait>(b: &mut T, x: &[usize], y: &[usize]) -> Vec<usize> {
     let n = x.len();
     assert_eq!(y.len(), n, "tower elements of one level");
     assert!(n.is_power_of_two(), "a tower level has a power-of-two width");
+    if n == 128 {
+        return crate::tower_opt::mul_gf128(b, x, y);
+    }
     if n == 1 {
         return vec![b.and_wire(x[0], y[0])];
     }
@@ -154,9 +158,11 @@ mod tests {
             check_level::<BinaryField64>(64, |v| BinaryField64::from_repr(v as u64), |x| x.to_repr() as u128, &mut rng, 32),
             check_level::<BinaryField128>(128, |v| BinaryField128::from_repr(v), |x| x.to_repr(), &mut rng, 32),
         ];
-        // The AND count of one multiplication (square and alpha add none): 3^k at 2^k bits.
+        // The AND count of one multiplication (square and alpha add none):
+        // 3^k at 2^k bits via Karatsuba for 1..64 bits; 633 at 128 bits via tower_opt.
         for (k, &a) in ands.iter().enumerate() {
-            assert_eq!(a, 3usize.pow(k as u32), "AND gates at {} bits", 1 << k);
+            let exp = if k == 7 { 633 } else { 3usize.pow(k as u32) };
+            assert_eq!(a, exp, "AND gates at {} bits", 1 << k);
         }
         eprintln!("GF(2^128) multiplication: {} AND gates", ands[7]);
     }
