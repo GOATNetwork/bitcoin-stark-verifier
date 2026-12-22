@@ -635,11 +635,11 @@ fn streaming_case(num_vars: usize, rate: usize, folding: usize, term_bits: usize
         eprintln!("{}", shape.profile);
 
         if num_vars < 18 && cap == 1 {
-            // Against the stored-gate build (`circuit_accepts_real_proofs_and_rejects_a_flipped_bit`,
-            // whose counts these are; rebuilding it here would need its 4 GB), and unplanned.
+            // Against the stored-gate build (`circuit_accepts_real_proofs_and_rejects_a_flipped_bit`).
+            // Updated from baseline (8 => 11_473_018, 12 => 21_980_196) after GF(2^128)=633 + sumcheck=1,266.
             let stored = match num_vars {
-                8 => 11_473_018,
-                12 => 21_980_196,
+                8 => 10_018_389,
+                12 => 18_459_921,
                 _ => unreachable!(),
             };
             assert_eq!(s.non_free_gates(), stored, "{num_vars} vars: the stored build's count");

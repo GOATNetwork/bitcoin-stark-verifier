@@ -15,5 +15,6 @@ pub mod reference;
 pub mod stark;
 pub mod stark_circuit;
 pub mod tower;
+mod tower_opt;
 pub mod ziren;
 pub mod ziren_constants;
